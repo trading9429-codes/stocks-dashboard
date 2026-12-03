@@ -3070,6 +3070,104 @@
       .header-dock { flex-wrap: wrap; }
       .logo-sub { display: none; }
     }
+
+    /* ═══════════════════════════════════════════════════
+       TRADING DISCIPLINE & KILL-SWITCH BAR
+    ═══════════════════════════════════════════════════ */
+    .discipline-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding: 10px 16px;
+      margin-bottom: 14px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: rgba(11, 17, 32, 0.88);
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
+    }
+    .discipline-bar.disc-clear {
+      border-color: rgba(16, 185, 129, 0.35);
+      background: linear-gradient(90deg, rgba(16, 185, 129, 0.08) 0%, rgba(11, 17, 32, 0.92) 60%);
+    }
+    .discipline-bar.disc-warn {
+      border-color: rgba(245, 158, 11, 0.45);
+      background: linear-gradient(90deg, rgba(245, 158, 11, 0.12) 0%, rgba(11, 17, 32, 0.92) 60%);
+    }
+    .discipline-bar.disc-locked {
+      border-color: rgba(239, 68, 68, 0.55);
+      background: linear-gradient(90deg, rgba(239, 68, 68, 0.16) 0%, rgba(11, 17, 32, 0.94) 60%);
+    }
+    .disc-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .disc-status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 800;
+      letter-spacing: 0.3px;
+      font-family: 'JetBrains Mono', monospace;
+    }
+    .disc-clear .disc-status-pill { background: rgba(16, 185, 129, 0.18); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.4); }
+    .disc-warn  .disc-status-pill { background: rgba(245, 158, 11, 0.2);  color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.45); }
+    .disc-locked .disc-status-pill { background: rgba(239, 68, 68, 0.22); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.5); }
+
+    .disc-metrics {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+      font-size: 12px;
+      color: var(--text-muted);
+      font-family: 'JetBrains Mono', monospace;
+    }
+    .disc-metrics strong { color: var(--text); }
+    .disc-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .exec-locked {
+      opacity: 0.42 !important;
+      filter: grayscale(0.6);
+      cursor: not-allowed !important;
+    }
+    .plan-gate-box {
+      background: rgba(5, 8, 17, 0.65);
+      border: 1px solid rgba(59, 130, 246, 0.3);
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-top: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .plan-gate-box label {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--text);
+      cursor: pointer;
+    }
+    .plan-gate-box input[type="checkbox"] {
+      accent-color: #10b981;
+      width: 15px;
+      height: 15px;
+      flex-shrink: 0;
+    }
+    .sizer-input:disabled, .risk-chip:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
   </style>
 </head>
 <body>
@@ -3424,13 +3522,15 @@
 
     <!-- Max Risk -->
     <div class="sizer-field" style="margin-top: 10px;">
-      <label>Max Risk Amount (₹)</label>
+      <label style="display:flex;justify-content:space-between;align-items:center;">
+        <span>Max Risk Amount (₹)</span>
+        <span id="sizer-risk-lock-badge" style="font-size:10.5px;color:#fbbf24;font-family:'JetBrains Mono',monospace;">🔒 Locked ₹2,500</span>
+      </label>
       <div class="risk-wrap">
-        <input type="number" id="sizer-risk" step="100" value="1000" class="sizer-input" />
+        <input type="number" id="sizer-risk" step="100" value="2500" class="sizer-input" />
         <div class="risk-presets">
-          <button class="risk-chip" data-val="500" type="button">₹500</button>
-          <button class="risk-chip active" data-val="1000" type="button">₹1,000</button>
-          <button class="risk-chip" data-val="2000" type="button">₹2,000</button>
+          <button class="risk-chip" data-val="1250" type="button">₹1,250</button>
+          <button class="risk-chip active" data-val="2500" type="button">₹2,500</button>
           <button class="risk-chip" data-val="5000" type="button">₹5,000</button>
         </div>
       </div>
@@ -3475,9 +3575,19 @@
       </div>
     </div>
 
-    <div class="sizer-actions" style="display: flex; flex-wrap: wrap; gap: 8px;">
-      <a id="sizer-fyers-link" class="btn primary-fyers" target="_blank" rel="noopener noreferrer" style="flex: 1; min-width: 125px;" title="1-Click Direct Order in Fyers Web Terminal">⚡ Fyers Order</a>
-      <a id="sizer-dhan-link" class="btn primary-dhan" target="_blank" rel="noopener noreferrer" style="flex: 1; min-width: 125px;" title="1-Click Direct Order in Dhan Web">⚡ Dhan Order</a>
+    <!-- Pre-Trade Plan Commitment Checklist (Anti-Random / Anti-Move-SL Gate) -->
+    <div class="plan-gate-box" id="sizer-plan-gate">
+      <div style="font-size:11px;font-weight:800;color:#93c5fd;text-transform:uppercase;letter-spacing:0.5px;">
+        📋 Pre-Trade Plan Commitment
+      </div>
+      <label><input type="checkbox" id="gate-chk-signal" /> <span>Valid Chartink Scanner Signal (No random recovery trade)</span></label>
+      <label><input type="checkbox" id="gate-chk-sl" /> <span id="gate-sl-text">Fixed SL ₹0.00 — I will NEVER move SL down</span></label>
+      <label><input type="checkbox" id="gate-chk-risk" /> <span>Accept predefined ₹Risk &amp; Target 1:1.5 / 1:2</span></label>
+    </div>
+
+    <div class="sizer-actions" style="display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px;">
+      <button id="sizer-fyers-btn" class="btn primary-fyers" type="button" style="flex: 1; min-width: 135px;" title="Commit Plan & Open 1-Click Fyers Order">⚡ Commit &amp; Fyers</button>
+      <button id="sizer-dhan-btn" class="btn primary-dhan" type="button" style="flex: 1; min-width: 135px;" title="Commit Plan & Open 1-Click Dhan Order">⚡ Commit &amp; Dhan</button>
       <button id="btn-copy-fyers-basket" class="btn" type="button" style="flex: 1; min-width: 125px;" title="Copy Fyers v3 Basket JSON for 1-click batch order">🛒 Fyers Basket</button>
       <button id="btn-copy-plan" class="btn" type="button" style="flex: 1; min-width: 105px;" title="Copy Trade Plan">📋 Copy Plan</button>
       <a id="sizer-tv-link" class="btn" target="_blank" rel="noopener noreferrer" style="flex: 0 0 auto; min-width: 65px;" title="Open 5m Chart in TradingView">📈 TV 5m</a>
@@ -3567,6 +3677,81 @@
     </div>
     <div class="tv-modal-body">
       <iframe id="tv-frame" src="" frameborder="0" allowfullscreen></iframe>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════
+     TRADING DISCIPLINE & TRADE PLAN MODAL
+═══════════════════════════════════════════════════ -->
+<div id="discipline-modal" class="modal-overlay hidden">
+  <div class="modal" style="width: min(560px, calc(100vw - 24px)); max-height: 88vh; overflow-y: auto;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+      <div>
+        <span class="breadth-badge" style="background:rgba(16,185,129,0.16);color:#34d399;">🛡️ 8-RULE RISK &amp; DISCIPLINE ENGINE</span>
+        <h3 style="margin:2px 0 0;font-size:16px;">Today's Trade Plan &amp; Guardrails</h3>
+      </div>
+      <button id="discipline-close" class="modal-close-x" title="Close (Esc)">×</button>
+    </div>
+
+    <!-- Today's Committed Trades -->
+    <div style="margin-bottom:16px;">
+      <div style="font-size:11.5px;font-weight:700;color:var(--text-dim);text-transform:uppercase;margin-bottom:8px;">
+        📋 Today's Committed Trades (Honor Locked SL — Never Widen)
+      </div>
+      <div id="disc-trades-list" style="display:flex;flex-direction:column;gap:8px;">
+        <div style="padding:14px;text-align:center;color:var(--text-dim);background:var(--surface-2);border:1px solid var(--border);border-radius:10px;font-size:12px;">
+          No trades committed yet today. Trade only on valid Chartink signals!
+        </div>
+      </div>
+    </div>
+
+    <!-- Discipline Guardrail Rules Settings -->
+    <div style="background:var(--surface-2);border:1px solid var(--border);border-radius:12px;padding:12px 14px;">
+      <div style="font-size:11.5px;font-weight:700;color:#93c5fd;text-transform:uppercase;margin-bottom:10px;">
+        ⚙️ Risk &amp; Cooldown Rules (Synced Across Laptop &amp; Android)
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;">
+        <div>
+          <label style="display:block;font-size:11px;color:var(--text-dim);margin-bottom:4px;">Risk Per Trade (₹)</label>
+          <input type="number" id="disc-rule-risk" class="sizer-input" value="2500" step="100" />
+        </div>
+        <div>
+          <label style="display:block;font-size:11px;color:var(--text-dim);margin-bottom:4px;">Daily Max Loss Kill-Switch (₹)</label>
+          <input type="number" id="disc-rule-maxloss" class="sizer-input" value="5000" step="500" />
+        </div>
+        <div>
+          <label style="display:block;font-size:11px;color:var(--text-dim);margin-bottom:4px;">Opening Lock Until (IST)</label>
+          <input type="time" id="disc-rule-openlock" class="sizer-input" value="09:30" />
+        </div>
+        <div>
+          <label style="display:block;font-size:11px;color:var(--text-dim);margin-bottom:4px;">Half-Risk Start Until (IST)</label>
+          <input type="time" id="disc-rule-halfrisk" class="sizer-input" value="10:00" />
+        </div>
+        <div>
+          <label style="display:block;font-size:11px;color:var(--text-dim);margin-bottom:4px;">Max Trades Per Day</label>
+          <input type="number" id="disc-rule-maxtrades" class="sizer-input" value="3" min="1" max="20" />
+        </div>
+        <div>
+          <label style="display:block;font-size:11px;color:var(--text-dim);margin-bottom:4px;">Post-Loss Cooldown (min)</label>
+          <input type="number" id="disc-rule-cooldown" class="sizer-input" value="15" min="0" max="120" />
+        </div>
+      </div>
+
+      <div style="display:flex;flex-direction:column;gap:6px;margin-top:10px;">
+        <label style="display:flex;align-items:center;gap:8px;font-size:12px;cursor:pointer;">
+          <input type="checkbox" id="disc-rule-lockrisk" checked style="accent-color:#10b981;" />
+          <span>🔒 Lock Risk Per Trade in Position Sizer (Prevent sizing up)</span>
+        </label>
+        <label style="display:flex;align-items:center;gap:8px;font-size:12px;cursor:pointer;">
+          <input type="checkbox" id="disc-rule-signalonly" checked style="accent-color:#10b981;" />
+          <span>🎯 Signal-Only Mode (Require valid scanner alert &amp; plan commit)</span>
+        </label>
+      </div>
+
+      <button id="btn-save-discipline" class="btn primary" type="button" style="width:100%;margin-top:12px;padding:9px 14px;">
+        💾 Save &amp; Enforce Guardrails
+      </button>
     </div>
   </div>
 </div>
@@ -3720,6 +3905,23 @@
       <div class="regime-banner-action">
         <button id="btn-open-breadth" class="btn" type="button" style="padding: 6px 14px; font-size: 12px; font-weight: 700;">
           📊 Meter &amp; Override
+        </button>
+      </div>
+    </div>
+
+    <!-- Trading Discipline & Kill-Switch Bar -->
+    <div id="discipline-bar" class="discipline-bar disc-clear">
+      <div class="disc-left">
+        <span class="disc-status-pill" id="disc-status-pill">🟢 DISCIPLINE CLEAR</span>
+        <div class="disc-metrics">
+          <span>Trades: <strong id="disc-trades-val">0 / 3</strong></span>
+          <span>Day P&amp;L: <strong id="disc-pnl-val">₹0</strong> <span id="disc-maxloss-lbl" style="color:var(--text-dim);">(Max -₹5,000)</span></span>
+          <span>Risk: <strong id="disc-risk-val">₹2,500 🔒</strong></span>
+        </div>
+      </div>
+      <div class="disc-actions">
+        <button id="btn-open-discipline" class="btn" type="button" style="padding: 5px 12px; font-size: 12px; font-weight: 700;">
+          📋 Plan &amp; Guardrails
         </button>
       </div>
     </div>
@@ -4781,44 +4983,81 @@ function updateSortIcons(tableId, cfg) {
 ═══════════════════════════════════════════════════════════════ */
 let sizerStock = '';
 let sizerDirection = 'long'; // 'long' or 'short'
-let sizerRiskAmount = 1000;
+let sizerRiskAmount = 2500;
 let sizerSlPct = 1.0;
+let sizerScanName = '';
 
 try {
   const savedRisk = localStorage.getItem('stocks_sizer_risk');
-  if (savedRisk) sizerRiskAmount = Number(savedRisk) || 1000;
+  if (savedRisk) sizerRiskAmount = Number(savedRisk) || 2500;
   const savedSl = localStorage.getItem('stocks_sizer_sl_pct');
   if (savedSl) sizerSlPct = Number(savedSl) || 1.0;
 } catch (_) {}
 
-function openPositionSizer(stock, price) {
+function openPositionSizer(stock, price, scanName = '') {
   sizerStock = stock || (liveData[0] ? liveData[0].stock : 'NIFTY');
-  const entry = Number(price || (liveData[0] ? liveData[0].trigger_price : 100)) || 100;
+  const matched = liveData.find(d => d.stock === sizerStock);
+  sizerScanName = scanName || (matched ? matched.scan_name : '') || '';
+  const entry = Number(price || (matched ? matched.trigger_price : (liveData[0] ? liveData[0].trigger_price : 100))) || 100;
+
+  const st = getDisciplineStatus();
+  const effectiveRisk = st.effectiveRisk;
 
   document.getElementById('sizer-stock').textContent = sizerStock;
   document.getElementById('sizer-entry').value = entry.toFixed(2);
-  document.getElementById('sizer-risk').value = sizerRiskAmount;
+  const riskInput = document.getElementById('sizer-risk');
+  if (riskInput) {
+    riskInput.value = st.rules.lockRiskAmount ? effectiveRisk : sizerRiskAmount;
+    riskInput.disabled = Boolean(st.rules.lockRiskAmount);
+  }
+  document.querySelectorAll('.risk-chip').forEach(b => {
+    b.disabled = Boolean(st.rules.lockRiskAmount);
+    b.classList.toggle('active', Number(b.dataset.val) === Number(riskInput ? riskInput.value : effectiveRisk));
+  });
+  const lockBadge = document.getElementById('sizer-risk-lock-badge');
+  if (lockBadge) {
+    if (st.rules.lockRiskAmount) {
+      lockBadge.textContent = st.isHalfRisk ? `🛡️ Half-Risk Locked ₹${effectiveRisk.toLocaleString('en-IN')}` : `🔒 Locked ₹${effectiveRisk.toLocaleString('en-IN')}`;
+      lockBadge.style.color = st.isHalfRisk ? '#fbbf24' : '#34d399';
+    } else {
+      lockBadge.textContent = '🔓 Unlocked';
+      lockBadge.style.color = '#94a3b8';
+    }
+  }
+
+  // Reset Pre-Trade Plan Gate checkboxes
+  ['gate-chk-signal', 'gate-chk-sl', 'gate-chk-risk'].forEach(id => {
+    const cb = document.getElementById(id);
+    if (cb) cb.checked = false;
+  });
 
   applySlPercentage(sizerSlPct, entry);
 
-  // Update chart & broker links
+  // Update chart link
   document.getElementById('sizer-tv-link').href = `https://in.tradingview.com/chart/?symbol=NSE:${encodeURIComponent(sizerStock)}`;
-  const fyersLink = document.getElementById('sizer-fyers-link');
-  if (fyersLink) {
-    fyersLink.href = `https://trade.fyers.in/?symbol=NSE:${encodeURIComponent(sizerStock)}-EQ`;
-  }
 
-  // Update breadth warning banner
+  // Update discipline / breadth warning banner
   const sizerWarn = document.getElementById('sizer-breadth-warning');
   if (sizerWarn) {
-    if (currentBreadth.status === 'NO_GO') {
+    if (st.blocked) {
+      sizerWarn.style.display = 'block';
+      sizerWarn.innerHTML = `⛔ <strong>EXECUTION LOCKED:</strong> ${escapeHtml(st.reason)}`;
+    } else if (currentBreadth.status === 'NO_GO') {
       sizerWarn.style.display = 'block';
       const r = currentBreadth.ratio != null ? currentBreadth.ratio.toFixed(1) : '--';
-      sizerWarn.innerHTML = `⚠️ <strong>REGIME CAUTION:</strong> Market Breadth 4.5R is <strong>${r}</strong> (≤ ${currentBreadth.threshold || 350}). High risk of intraday reversals. Avoid opening new positions or cut position size by 50%.`;
+      sizerWarn.innerHTML = `⚠️ <strong>REGIME CAUTION:</strong> Market Breadth 4.5R is <strong>${r}</strong> (≤ ${currentBreadth.threshold || 350}). High risk of intraday reversals.`;
     } else {
       sizerWarn.style.display = 'none';
     }
   }
+
+  ['sizer-fyers-btn', 'sizer-dhan-btn'].forEach(id => {
+    const b = document.getElementById(id);
+    if (b) {
+      b.disabled = st.blocked;
+      b.classList.toggle('exec-locked', st.blocked);
+    }
+  });
 
   calculatePosition();
   document.getElementById('sizer-modal').classList.remove('hidden');
@@ -4863,15 +5102,9 @@ function calculatePosition() {
   document.getElementById('res-t2').textContent = `₹${t2.toFixed(2)}`;
   document.getElementById('res-t2-p').textContent = `+₹${fmtINR.format(Math.round(risk * 2.0))}`;
 
-  // Update Fyers & Dhan 1-click web order links with action type
-  const fyersLink = document.getElementById('sizer-fyers-link');
-  if (fyersLink) {
-    fyersLink.href = `https://trade.fyers.in/?symbol=NSE:${encodeURIComponent(sizerStock)}-EQ`;
-  }
-  const dhanLink = document.getElementById('sizer-dhan-link');
-  if (dhanLink) {
-    const act = sizerDirection === 'short' ? 'SELL' : 'BUY';
-    dhanLink.href = `https://web.dhan.co/index/order?symbol=NSE:${encodeURIComponent(sizerStock)}&type=${act}`;
+  const gateSl = document.getElementById('gate-sl-text');
+  if (gateSl) {
+    gateSl.textContent = `Fixed SL ₹${sl.toFixed(2)} — I will NEVER move SL down`;
   }
 }
 
@@ -5145,23 +5378,19 @@ window.addEventListener('keydown', (e) => {
 
   const latest = liveData[0];
 
-  // F -> 1-Click Fyers order for latest stock
+  // F -> 1-Click Fyers order (routed through Discipline & Plan Gate)
   if (e.key === 'f' || e.key === 'F') {
     e.preventDefault();
     if (latest) {
-      const url = `https://trade.fyers.in/?symbol=NSE:${encodeURIComponent(latest.stock)}-EQ`;
-      window.open(url, '_blank', 'noopener,noreferrer');
-      showToast(`Opening Fyers order for ${latest.stock}`, 'new', 'Fyers 1-Click');
+      attemptBrokerExecution(latest.stock, latest.trigger_price, latest.scan_name, 'fyers');
     }
   }
 
-  // D -> 1-Click Dhan order for latest stock
+  // D -> 1-Click Dhan order (routed through Discipline & Plan Gate)
   if (e.key === 'd' || e.key === 'D') {
     e.preventDefault();
     if (latest) {
-      const url = `https://web.dhan.co/index/order?symbol=NSE:${encodeURIComponent(latest.stock)}&type=BUY`;
-      window.open(url, '_blank', 'noopener,noreferrer');
-      showToast(`Opening Dhan order for ${latest.stock}`, 'new', 'Dhan 1-Click');
+      attemptBrokerExecution(latest.stock, latest.trigger_price, latest.scan_name, 'dhan');
     }
   }
 
@@ -5401,12 +5630,20 @@ function openTvModal(stock, price, sector, relVol) {
 
   const fyersLink = document.getElementById('tv-modal-fyers');
   if (fyersLink) {
-    fyersLink.href = `https://trade.fyers.in/?symbol=NSE:${encodeURIComponent(stock)}-EQ`;
+    fyersLink.href = '#';
+    fyersLink.onclick = (e) => {
+      e.preventDefault();
+      attemptBrokerExecution(stock, price, '', 'fyers');
+    };
   }
 
   const dhanLink = document.getElementById('tv-modal-dhan');
   if (dhanLink) {
-    dhanLink.href = `https://web.dhan.co/index/order?symbol=NSE:${encodeURIComponent(stock)}&type=BUY`;
+    dhanLink.href = '#';
+    dhanLink.onclick = (e) => {
+      e.preventDefault();
+      attemptBrokerExecution(stock, price, '', 'dhan');
+    };
   }
 
   const sizerBtn = document.getElementById('tv-modal-sizer');
@@ -5720,25 +5957,30 @@ function buildRow(item, isHistory, hlClass) {
     openPositionSizer(item.stock, item.trigger_price);
   });
 
-  // 1-Click Fyers Order
-  const btnFyers = document.createElement('a');
-  btnFyers.className = 'btn-mini btn-broker-fyers';
-  btnFyers.title = `1-Click Order in Fyers (NSE:${item.stock}-EQ) [F]`;
-  btnFyers.href = `https://trade.fyers.in/?symbol=NSE:${encodeURIComponent(item.stock)}-EQ`;
-  btnFyers.target = '_blank';
-  btnFyers.rel = 'noopener noreferrer';
+  // 1-Click Fyers Order (Routed through Discipline & Plan Gate)
+  const discNow = getDisciplineStatus();
+  const btnFyers = document.createElement('button');
+  btnFyers.type = 'button';
+  btnFyers.className = 'btn-mini btn-broker-fyers' + (discNow.blocked ? ' exec-locked' : '');
+  btnFyers.title = discNow.blocked ? `Locked: ${discNow.reason}` : `Commit Plan & Order in Fyers (NSE:${item.stock}-EQ) [F]`;
   btnFyers.innerHTML = `<span class="b-full">⚡ Fyers</span><span class="b-short">⚡F</span>`;
-  btnFyers.onclick = () => hapticTap(true);
+  btnFyers.addEventListener('click', (e) => {
+    e.stopPropagation();
+    hapticTap(true);
+    attemptBrokerExecution(item.stock, item.trigger_price, item.scan_name, 'fyers');
+  });
 
-  // 1-Click Dhan Order
-  const btnDhan = document.createElement('a');
-  btnDhan.className = 'btn-mini btn-broker-dhan';
-  btnDhan.title = `1-Click Order in Dhan (NSE:${item.stock}) [D]`;
-  btnDhan.href = `https://web.dhan.co/index/order?symbol=NSE:${encodeURIComponent(item.stock)}&type=BUY`;
-  btnDhan.target = '_blank';
-  btnDhan.rel = 'noopener noreferrer';
+  // 1-Click Dhan Order (Routed through Discipline & Plan Gate)
+  const btnDhan = document.createElement('button');
+  btnDhan.type = 'button';
+  btnDhan.className = 'btn-mini btn-broker-dhan' + (discNow.blocked ? ' exec-locked' : '');
+  btnDhan.title = discNow.blocked ? `Locked: ${discNow.reason}` : `Commit Plan & Order in Dhan (NSE:${item.stock}) [D]`;
   btnDhan.innerHTML = `<span class="b-full">⚡ Dhan</span><span class="b-short">⚡D</span>`;
-  btnDhan.onclick = () => hapticTap(true);
+  btnDhan.addEventListener('click', (e) => {
+    e.stopPropagation();
+    hapticTap(true);
+    attemptBrokerExecution(item.stock, item.trigger_price, item.scan_name, 'dhan');
+  });
 
   // Fyers Basket Order JSON copy
   const btnBasket = document.createElement('button');
@@ -6662,11 +6904,16 @@ fetch('/api/breadth')
         livePage = historyPage = 1;
         if (msg.breadth) updateBreadthUI(msg.breadth);
         if (msg.alertRules) applyAlertRulesUI(msg.alertRules);
+        if (msg.discipline) applyDisciplineData(msg.discipline);
         renderLive();
         renderHistory();
 
       } else if (msg.type === 'alertRules' && msg.alertRules) {
         applyAlertRulesUI(msg.alertRules);
+
+      } else if (msg.type === 'discipline' && msg.discipline) {
+        applyDisciplineData(msg.discipline);
+        renderLive();
 
       } else if (msg.type === 'breadth' && msg.breadth) {
         updateBreadthUI(msg.breadth);
@@ -6831,6 +7078,373 @@ document.getElementById('btn-send-eod')?.addEventListener('click', async () => {
     btn.textContent = orig;
   }
 });
+
+// ═══════════════════════════════════════════════════
+// 8-RULE TRADING DISCIPLINE & KILL-SWITCH ENGINE
+// ═══════════════════════════════════════════════════
+let disciplineState = {
+  rules: {
+    openingLockUntil: '09:30',
+    halfRiskUntil: '10:00',
+    riskPerTrade: 2500,
+    lockRiskAmount: true,
+    maxDailyLoss: 5000,
+    maxTradesPerDay: 3,
+    postLossCooldownMin: 15,
+    signalOnlyMode: true,
+  },
+  trades: [],
+};
+
+function getNowISTParts() {
+  const istStr = new Date().toLocaleString('en-GB', { timeZone: 'Asia/Kolkata', hour12: false });
+  const timePart = istStr.split(', ')[1] || '00:00:00';
+  const [hh, mm, ss] = timePart.split(':').map(n => parseInt(n, 10) || 0);
+  const dayName = new Date().toLocaleDateString('en-US', { timeZone: 'Asia/Kolkata', weekday: 'short' });
+  const isWeekday = dayName !== 'Sat' && dayName !== 'Sun';
+  return { hh, mm, ss, mins: hh * 60 + mm, secsOfDay: hh * 3600 + mm * 60 + ss, isWeekday };
+}
+
+function parseHHMMToSecs(hhmm) {
+  const [h, m] = String(hhmm || '09:30').split(':').map(n => parseInt(n, 10) || 0);
+  return h * 3600 + m * 60;
+}
+
+function fmtCountdown(secs) {
+  const s = Math.max(0, Math.ceil(secs));
+  const m = Math.floor(s / 60);
+  const r = s % 60;
+  return `${m}m ${String(r).padStart(2, '0')}s`;
+}
+
+function getDisciplineStatus() {
+  const rules = disciplineState.rules || {};
+  const trades = Array.isArray(disciplineState.trades) ? disciplineState.trades : [];
+  const realizedPnl = trades.reduce((acc, t) => acc + (Number(t.pnl) || 0), 0);
+  const tradesCount = trades.length;
+  const maxTrades = Number(rules.maxTradesPerDay) || 3;
+  const maxLoss = Number(rules.maxDailyLoss) || 5000;
+  const baseRisk = Number(rules.riskPerTrade) || 2500;
+
+  const nowIST = getNowISTParts();
+  const marketStartSecs = 9 * 3600 + 15 * 60;
+  const openLockSecs = parseHHMMToSecs(rules.openingLockUntil || '09:30');
+  const halfRiskSecs = parseHHMMToSecs(rules.halfRiskUntil || '10:00');
+
+  const isHalfRisk = nowIST.isWeekday && nowIST.secsOfDay >= openLockSecs && nowIST.secsOfDay < halfRiskSecs;
+  const effectiveRisk = isHalfRisk ? Math.max(100, Math.round(baseRisk / 2)) : baseRisk;
+
+  // 1. Check Daily Max Loss Kill-Switch
+  if (realizedPnl <= -maxLoss) {
+    return {
+      blocked: true,
+      severity: 'locked',
+      pill: '⛔ MAX LOSS HIT — DAY LOCKED',
+      reason: `Daily Max Loss (-₹${maxLoss.toLocaleString('en-IN')}) reached. Execution locked to protect capital.`,
+      tradesCount, maxTrades, realizedPnl, maxLoss, effectiveRisk, isHalfRisk, rules,
+    };
+  }
+
+  // 2. Check Max Trades Per Day
+  if (tradesCount >= maxTrades) {
+    return {
+      blocked: true,
+      severity: 'locked',
+      pill: `🔒 MAX TRADES (${tradesCount}/${maxTrades})`,
+      reason: `Daily trade limit (${maxTrades} trades) reached. Stop trading to avoid overtrading & brokerage bleed.`,
+      tradesCount, maxTrades, realizedPnl, maxLoss, effectiveRisk, isHalfRisk, rules,
+    };
+  }
+
+  // 3. Check Opening-Bell 9:16 Lock (09:15 -> openingLockUntil IST)
+  if (nowIST.isWeekday && nowIST.secsOfDay >= marketStartSecs && nowIST.secsOfDay < openLockSecs) {
+    const rem = openLockSecs - nowIST.secsOfDay;
+    return {
+      blocked: true,
+      severity: 'warn',
+      pill: `⏳ OPENING LOCK (${fmtCountdown(rem)})`,
+      reason: `No early 9:16 trades! Execution unlocks at ${rules.openingLockUntil} IST (${fmtCountdown(rem)} left).`,
+      tradesCount, maxTrades, realizedPnl, maxLoss, effectiveRisk, isHalfRisk, rules,
+    };
+  }
+
+  // 4. Check Post-Loss Cooldown (prevents revenge trading)
+  const cooldownMin = Number(rules.postLossCooldownMin) || 0;
+  if (cooldownMin > 0) {
+    const lastLoss = trades.find(t => t.status === 'LOSS' && t.closed_at);
+    if (lastLoss) {
+      const elapsedSec = (Date.now() - new Date(lastLoss.closed_at).getTime()) / 1000;
+      const remSec = cooldownMin * 60 - elapsedSec;
+      if (remSec > 0) {
+        return {
+          blocked: true,
+          severity: 'warn',
+          pill: `⏳ LOSS COOLDOWN (${fmtCountdown(remSec)})`,
+          reason: `Revenge-trade protection active for ${fmtCountdown(remSec)} after your last loss.`,
+          tradesCount, maxTrades, realizedPnl, maxLoss, effectiveRisk, isHalfRisk, rules,
+        };
+      }
+    }
+  }
+
+  return {
+    blocked: false,
+    severity: isHalfRisk ? 'warn' : 'clear',
+    pill: isHalfRisk ? `🛡️ HALF-RISK START (₹${effectiveRisk.toLocaleString('en-IN')})` : '🟢 DISCIPLINE CLEAR',
+    reason: '',
+    tradesCount, maxTrades, realizedPnl, maxLoss, effectiveRisk, isHalfRisk, rules,
+  };
+}
+
+function applyDisciplineData(data) {
+  if (!data) return;
+  if (data.rules) disciplineState.rules = { ...disciplineState.rules, ...data.rules };
+  if (Array.isArray(data.trades)) disciplineState.trades = data.trades;
+  renderDisciplineUI();
+}
+
+function renderDisciplineUI() {
+  const st = getDisciplineStatus();
+  const bar = document.getElementById('discipline-bar');
+  const pill = document.getElementById('disc-status-pill');
+  const tradesEl = document.getElementById('disc-trades-val');
+  const pnlEl = document.getElementById('disc-pnl-val');
+  const maxLossLbl = document.getElementById('disc-maxloss-lbl');
+  const riskEl = document.getElementById('disc-risk-val');
+
+  if (bar) {
+    bar.className = 'discipline-bar ' + (st.severity === 'locked' ? 'disc-locked' : (st.severity === 'warn' ? 'disc-warn' : 'disc-clear'));
+  }
+  if (pill) pill.textContent = st.pill;
+  if (tradesEl) tradesEl.textContent = `${st.tradesCount} / ${st.maxTrades}`;
+  if (pnlEl) {
+    const sign = st.realizedPnl > 0 ? '+' : (st.realizedPnl < 0 ? '-' : '');
+    pnlEl.textContent = `${sign}₹${Math.abs(Math.round(st.realizedPnl)).toLocaleString('en-IN')}`;
+    pnlEl.style.color = st.realizedPnl > 0 ? '#34d399' : (st.realizedPnl < 0 ? '#f87171' : '#f8fafc');
+  }
+  if (maxLossLbl) maxLossLbl.textContent = `(Max -₹${st.maxLoss.toLocaleString('en-IN')})`;
+  if (riskEl) riskEl.textContent = `₹${st.effectiveRisk.toLocaleString('en-IN')}${st.rules.lockRiskAmount ? ' 🔒' : ''}`;
+
+  // Sync modal trades list if open
+  renderDisciplineTradesList();
+}
+
+function renderDisciplineTradesList() {
+  const listEl = document.getElementById('disc-trades-list');
+  if (!listEl) return;
+  const trades = disciplineState.trades || [];
+  if (!trades.length) {
+    listEl.innerHTML = '<div style="padding:14px;text-align:center;color:var(--text-dim);background:var(--surface-2);border:1px solid var(--border);border-radius:10px;font-size:12px;">No trades committed yet today. Trade only on valid Chartink signals!</div>';
+    return;
+  }
+
+  listEl.innerHTML = '';
+  trades.forEach((t) => {
+    const card = document.createElement('div');
+    card.style.cssText = 'padding:10px 12px;background:var(--surface-2);border:1px solid var(--border);border-radius:10px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;';
+    const dirTag = t.direction === 'short' ? '🔴 SHORT' : '🟢 LONG';
+    const statusColor = t.status === 'WIN' ? '#34d399' : (t.status === 'LOSS' ? '#f87171' : (t.status === 'BE' ? '#94a3b8' : '#fbbf24'));
+    const pnlText = t.status === 'OPEN'
+      ? 'OPEN'
+      : `${t.status} (${Number(t.pnl) >= 0 ? '+' : '-'}₹${Math.abs(Math.round(Number(t.pnl) || 0)).toLocaleString('en-IN')})`;
+
+    card.innerHTML = `
+      <div>
+        <div style="font-size:13px;font-weight:800;color:var(--text);">
+          ${escapeHtml(t.stock)} <span style="font-size:11px;font-weight:600;color:var(--text-muted);">${dirTag} · ${t.qty} qty · ${escapeHtml(t.time_ist || '')}</span>
+        </div>
+        <div style="font-size:11.5px;font-family:'JetBrains Mono',monospace;color:var(--text-muted);margin-top:2px;">
+          Entry: ₹${Number(t.entry_price).toFixed(2)} · <strong style="color:#fbbf24;">🔒 SL: ₹${Number(t.locked_sl).toFixed(2)}</strong> · Risk: ₹${Math.round(Number(t.risk_amount))}
+        </div>
+      </div>
+      <div style="display:flex;align-items:center;gap:5px;">
+        <span style="font-size:11px;font-weight:800;color:${statusColor};margin-right:4px;">${pnlText}</span>
+        ${t.status === 'OPEN' ? `
+          <button class="btn" data-outcome="WIN" data-id="${t.id}" data-risk="${t.risk_amount}" style="padding:3px 8px;font-size:11px;border-color:rgba(16,185,129,0.4);color:#34d399;">✅ Win</button>
+          <button class="btn" data-outcome="LOSS" data-id="${t.id}" data-risk="${t.risk_amount}" style="padding:3px 8px;font-size:11px;border-color:rgba(239,68,68,0.4);color:#f87171;">❌ Loss</button>
+          <button class="btn" data-outcome="BE" data-id="${t.id}" data-risk="${t.risk_amount}" style="padding:3px 8px;font-size:11px;">➖ BE</button>
+        ` : ''}
+      </div>
+    `;
+    listEl.appendChild(card);
+  });
+
+  listEl.querySelectorAll('button[data-outcome]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const id = btn.dataset.id;
+      const outcome = btn.dataset.outcome;
+      const risk = Number(btn.dataset.risk) || 2500;
+      markTradeOutcome(id, outcome, risk);
+    });
+  });
+}
+
+async function markTradeOutcome(id, outcome, risk) {
+  let pnl = 0;
+  if (outcome === 'WIN') {
+    const inp = prompt('Enter Net Profit (₹) for this winning trade:', String(Math.round(risk * 1.5)));
+    if (inp === null) return;
+    pnl = Math.abs(parseFloat(inp) || Math.round(risk * 1.5));
+  } else if (outcome === 'LOSS') {
+    const inp = prompt('Enter Net Loss (₹) (do NOT widen SL beyond ₹' + Math.round(risk) + '):', String(Math.round(risk)));
+    if (inp === null) return;
+    pnl = -Math.abs(parseFloat(inp) || Math.round(risk));
+  }
+
+  try {
+    const res = await fetch(`/api/discipline/trades/${id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ status: outcome, pnl }),
+    });
+    const json = await res.json();
+    if (json.discipline) applyDisciplineData(json.discipline);
+    renderLive();
+    if (outcome === 'LOSS') {
+      showToast('Loss logged. Post-loss cooldown & daily loss guard updated.', 'warn', 'Discipline Guard');
+    } else {
+      showToast(`Trade marked ${outcome}`, 'new', 'Trade Plan');
+    }
+  } catch (err) {
+    showToast(`Failed to update trade: ${err.message}`, 'info', 'Discipline');
+  }
+}
+
+function attemptBrokerExecution(stock, price, scanName, broker) {
+  const st = getDisciplineStatus();
+  if (st.blocked) {
+    showToast(st.reason, 'warn', 'Execution Locked');
+    openDisciplineModal();
+    return;
+  }
+  if (st.rules.signalOnlyMode && !liveData.some(d => d.stock === stock)) {
+    showToast('Signal-Only Mode: Only trade stocks present in Live Scanner signals.', 'warn', 'Signal Required');
+    return;
+  }
+  openPositionSizer(stock, price, scanName);
+  showToast(`Complete 3-step Plan Gate & SL check before opening ${broker.toUpperCase()}`, 'info', 'Pre-Trade Gate');
+}
+
+async function commitPlanAndOpenBroker(broker) {
+  const st = getDisciplineStatus();
+  if (st.blocked) {
+    showToast(st.reason, 'warn', 'Execution Locked');
+    return;
+  }
+
+  const c1 = document.getElementById('gate-chk-signal')?.checked;
+  const c2 = document.getElementById('gate-chk-sl')?.checked;
+  const c3 = document.getElementById('gate-chk-risk')?.checked;
+  if (!c1 || !c2 || !c3) {
+    showToast('Check all 3 Pre-Trade Plan boxes (Signal + Locked SL + Fixed Risk) first!', 'warn', 'Plan Required');
+    return;
+  }
+
+  const entry = parseFloat(document.getElementById('sizer-entry')?.value) || 0;
+  const sl = parseFloat(document.getElementById('sizer-sl')?.value) || 0;
+  const risk = parseFloat(document.getElementById('sizer-risk')?.value) || st.effectiveRisk;
+  const rps = Math.abs(entry - sl);
+  const qty = rps > 0 ? Math.floor(risk / rps) : 0;
+  const t1 = sizerDirection === 'long' ? (entry + rps * 1.5) : (entry - rps * 1.5);
+  const t2 = sizerDirection === 'long' ? (entry + rps * 2.0) : (entry - rps * 2.0);
+
+  if (qty <= 0) {
+    showToast('Invalid Entry / SL — quantity is 0.', 'warn', 'Position Sizer');
+    return;
+  }
+
+  try {
+    const res = await fetch('/api/discipline/trades', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        stock: sizerStock,
+        direction: sizerDirection,
+        entry_price: entry,
+        locked_sl: sl,
+        target1: t1,
+        target2: t2,
+        qty,
+        risk_amount: risk,
+        scan_name: sizerScanName,
+        broker,
+      }),
+    });
+    const json = await res.json();
+    if (json.discipline) applyDisciplineData(json.discipline);
+    renderLive();
+  } catch (err) {
+    console.warn('[discipline] log trade failed:', err.message);
+  }
+
+  const act = sizerDirection === 'short' ? 'SELL' : 'BUY';
+  const url = broker === 'dhan'
+    ? `https://web.dhan.co/index/order?symbol=NSE:${encodeURIComponent(sizerStock)}&type=${act}`
+    : `https://trade.fyers.in/?symbol=NSE:${encodeURIComponent(sizerStock)}-EQ`;
+  window.open(url, '_blank', 'noopener,noreferrer');
+  showToast(`Committed ${sizerStock} (${qty} qty, SL ₹${sl.toFixed(2)}) & opened ${broker.toUpperCase()}`, 'new', 'Plan Committed');
+  closePositionSizer();
+}
+
+function openDisciplineModal() {
+  const r = disciplineState.rules || {};
+  const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = v; };
+  const setChk = (id, v) => { const el = document.getElementById(id); if (el) el.checked = Boolean(v); };
+  setVal('disc-rule-risk', r.riskPerTrade ?? 2500);
+  setVal('disc-rule-maxloss', r.maxDailyLoss ?? 5000);
+  setVal('disc-rule-openlock', r.openingLockUntil || '09:30');
+  setVal('disc-rule-halfrisk', r.halfRiskUntil || '10:00');
+  setVal('disc-rule-maxtrades', r.maxTradesPerDay ?? 3);
+  setVal('disc-rule-cooldown', r.postLossCooldownMin ?? 15);
+  setChk('disc-rule-lockrisk', r.lockRiskAmount !== false);
+  setChk('disc-rule-signalonly', r.signalOnlyMode !== false);
+  renderDisciplineTradesList();
+  document.getElementById('discipline-modal')?.classList.remove('hidden');
+}
+
+document.getElementById('btn-open-discipline')?.addEventListener('click', openDisciplineModal);
+document.getElementById('discipline-close')?.addEventListener('click', () => {
+  document.getElementById('discipline-modal')?.classList.add('hidden');
+});
+document.getElementById('discipline-modal')?.addEventListener('click', (e) => {
+  if (e.target === document.getElementById('discipline-modal')) {
+    document.getElementById('discipline-modal')?.classList.add('hidden');
+  }
+});
+document.getElementById('sizer-fyers-btn')?.addEventListener('click', () => commitPlanAndOpenBroker('fyers'));
+document.getElementById('sizer-dhan-btn')?.addEventListener('click', () => commitPlanAndOpenBroker('dhan'));
+
+document.getElementById('btn-save-discipline')?.addEventListener('click', async () => {
+  const payload = {
+    riskPerTrade: Number(document.getElementById('disc-rule-risk')?.value) || 2500,
+    maxDailyLoss: Number(document.getElementById('disc-rule-maxloss')?.value) || 5000,
+    openingLockUntil: document.getElementById('disc-rule-openlock')?.value || '09:30',
+    halfRiskUntil: document.getElementById('disc-rule-halfrisk')?.value || '10:00',
+    maxTradesPerDay: Number(document.getElementById('disc-rule-maxtrades')?.value) || 3,
+    postLossCooldownMin: Number(document.getElementById('disc-rule-cooldown')?.value) || 15,
+    lockRiskAmount: Boolean(document.getElementById('disc-rule-lockrisk')?.checked),
+    signalOnlyMode: Boolean(document.getElementById('disc-rule-signalonly')?.checked),
+  };
+  try {
+    const res = await fetch('/api/discipline/rules', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    const json = await res.json();
+    if (!res.ok) throw new Error(json.error || `HTTP ${res.status}`);
+    if (json.discipline) applyDisciplineData(json.discipline);
+    renderLive();
+    showToast('Discipline Guardrails saved & active across all devices!', 'new', 'Guardrails Active');
+    document.getElementById('discipline-modal')?.classList.add('hidden');
+  } catch (err) {
+    showToast(`Failed to save rules: ${err.message}`, 'warn', 'Discipline');
+  }
+});
+
+// Live 1s countdown updater for 9:16 lock & post-loss cooldown
+setInterval(renderDisciplineUI, 1000);
+renderDisciplineUI();
 
 // Clear PWA app badge when user switches focus to the dashboard tab
 window.addEventListener('focus', () => {

@@ -101,6 +101,18 @@ const db = new Pool({
         : { rejectUnauthorized: false },
 });
 
+// --- Trading Discipline & Risk Guardrail Rules ---
+let disciplineRules = {
+  openingLockUntil: "09:30",
+  halfRiskUntil: "10:00",
+  riskPerTrade: 2500,
+  lockRiskAmount: true,
+  maxDailyLoss: 5000,
+  maxTradesPerDay: 3,
+  postLossCooldownMin: 15,
+  signalOnlyMode: true,
+};
+
 // --- Alert Gating Rules (persisted in app_settings) ---
 let alertRules = {
   gateByBreadth: false,      // mute Telegram/Push/Sound when breadth == NO_GO
@@ -179,9 +191,36 @@ async function initDB() {
     if (ruleRes.rows.length && ruleRes.rows[0].value) {
       alertRules = { ...alertRules, ...ruleRes.rows[0].value };
     }
+    const discRes = await db.query(`SELECT value FROM app_settings WHERE key = 'discipline_rules'`);
+    if (discRes.rows.length && discRes.rows[0].value) {
+      disciplineRules = { ...disciplineRules, ...discRes.rows[0].value };
+    }
   } catch (err) {
-    console.warn("[db] could not load alert_rules:", err.message);
+    console.warn("[db] could not load settings:", err.message);
   }
+
+  await db.query(`
+    CREATE TABLE IF NOT EXISTS trade_journal (
+      id             SERIAL PRIMARY KEY,
+      trade_date_ist DATE NOT NULL,
+      stock          TEXT NOT NULL,
+      direction      TEXT NOT NULL DEFAULT 'long',
+      entry_price    REAL NOT NULL,
+      locked_sl      REAL NOT NULL,
+      target1        REAL,
+      target2        REAL,
+      qty            INTEGER NOT NULL,
+      risk_amount    REAL NOT NULL,
+      scan_name      TEXT,
+      broker         TEXT,
+      status         TEXT NOT NULL DEFAULT 'OPEN',
+      pnl            REAL DEFAULT 0,
+      time_ist       TEXT,
+      closed_at      TIMESTAMPTZ,
+      created_at     TIMESTAMPTZ DEFAULT NOW()
+    )
+  `);
+  await db.query(`CREATE INDEX IF NOT EXISTS idx_journal_date ON trade_journal (trade_date_ist DESC, id DESC)`);
 
   await db.query(`
     CREATE TABLE IF NOT EXISTS push_subscriptions (
@@ -662,9 +701,14 @@ function transform(body) {
 }
 
 // --- WebSocket heartbeat ---
-wss.on("connection", (ws) => {
+wss.on("connection", async (ws) => {
   ws.isAlive = true;
   ws.on("pong", () => (ws.isAlive = true));
+  let discipline = { rules: disciplineRules, trades: [] };
+  try {
+    discipline = await getDisciplineSnapshot();
+  } catch (_) {}
+
   // Send current snapshot immediately on connect
   ws.send(JSON.stringify({
     type: "init",
@@ -672,6 +716,7 @@ wss.on("connection", (ws) => {
     historyStocks: cache.history,
     breadth: breadthState,
     alertRules,
+    discipline,
   }));
 
   // Trigger immediate live 4.5R refresh on connect during market hours if stale (>30s)
@@ -1305,6 +1350,126 @@ app.post("/api/alert-rules", async (req, res) => {
     res.json({ status: "ok", alertRules });
   } catch (err) {
     console.error("[/api/alert-rules POST]", err.message);
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// --- Trading Discipline & Trade Plan API ---
+async function getDisciplineSnapshot() {
+  const todayIST = moment().tz(TZ).format("YYYY-MM-DD");
+  const { rows } = await db.query(
+    `SELECT id, trade_date_ist, stock, direction, entry_price, locked_sl, target1, target2,
+            qty, risk_amount, scan_name, broker, status, pnl, time_ist, closed_at, created_at
+       FROM trade_journal
+      WHERE trade_date_ist = $1::date
+      ORDER BY id DESC`,
+    [todayIST]
+  );
+  return { rules: disciplineRules, trades: rows };
+}
+
+async function broadcastDiscipline() {
+  try {
+    const discipline = await getDisciplineSnapshot();
+    const payload = JSON.stringify({ type: "discipline", discipline });
+    wss.clients.forEach((c) => c.readyState === WebSocket.OPEN && c.send(payload));
+    return discipline;
+  } catch (err) {
+    console.warn("[discipline] broadcast error:", err.message);
+    return { rules: disciplineRules, trades: [] };
+  }
+}
+
+app.get("/api/discipline", async (req, res) => {
+  try {
+    const discipline = await getDisciplineSnapshot();
+    res.json({ status: "ok", ...discipline });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.post("/api/discipline/rules", async (req, res) => {
+  try {
+    const b = req.body || {};
+    disciplineRules = {
+      openingLockUntil: /^\d{2}:\d{2}$/.test(String(b.openingLockUntil || "")) ? String(b.openingLockUntil) : "09:30",
+      halfRiskUntil: /^\d{2}:\d{2}$/.test(String(b.halfRiskUntil || "")) ? String(b.halfRiskUntil) : "10:00",
+      riskPerTrade: Math.max(100, Number(b.riskPerTrade) || 2500),
+      lockRiskAmount: b.lockRiskAmount !== false,
+      maxDailyLoss: Math.max(500, Number(b.maxDailyLoss) || 5000),
+      maxTradesPerDay: Math.max(1, Math.min(20, parseInt(b.maxTradesPerDay, 10) || 3)),
+      postLossCooldownMin: Math.max(0, Math.min(120, parseInt(b.postLossCooldownMin, 10) || 15)),
+      signalOnlyMode: b.signalOnlyMode !== false,
+    };
+    await db.query(
+      `INSERT INTO app_settings (key, value) VALUES ('discipline_rules', $1::jsonb)
+       ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`,
+      [JSON.stringify(disciplineRules)]
+    );
+    const discipline = await broadcastDiscipline();
+    res.json({ status: "ok", discipline });
+  } catch (err) {
+    console.error("[/api/discipline/rules POST]", err.message);
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.post("/api/discipline/trades", async (req, res) => {
+  try {
+    const b = req.body || {};
+    const stock = String(b.stock || "").trim().toUpperCase();
+    if (!stock) return res.status(400).json({ error: "Stock symbol required" });
+
+    const todayIST = moment().tz(TZ).format("YYYY-MM-DD");
+    const timeIST  = moment().tz(TZ).format("hh:mm A");
+
+    const { rows } = await db.query(
+      `INSERT INTO trade_journal
+         (trade_date_ist, stock, direction, entry_price, locked_sl, target1, target2, qty, risk_amount, scan_name, broker, status, pnl, time_ist)
+       VALUES ($1::date, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, 'OPEN', 0, $12)
+       RETURNING *`,
+      [
+        todayIST,
+        stock,
+        b.direction === "short" ? "short" : "long",
+        Number(b.entry_price) || 0,
+        Number(b.locked_sl) || 0,
+        Number(b.target1) || null,
+        Number(b.target2) || null,
+        parseInt(b.qty, 10) || 0,
+        Number(b.risk_amount) || disciplineRules.riskPerTrade,
+        b.scan_name ? String(b.scan_name) : null,
+        b.broker ? String(b.broker) : null,
+        timeIST,
+      ]
+    );
+
+    const discipline = await broadcastDiscipline();
+    res.json({ status: "ok", trade: rows[0], discipline });
+  } catch (err) {
+    console.error("[/api/discipline/trades POST]", err.message);
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.patch("/api/discipline/trades/:id", async (req, res) => {
+  try {
+    const id = parseInt(req.params.id, 10);
+    if (!id) return res.status(400).json({ error: "Invalid trade ID" });
+
+    const status = ["OPEN", "WIN", "LOSS", "BE"].includes(req.body?.status) ? req.body.status : "OPEN";
+    const pnl = Number.isFinite(parseFloat(req.body?.pnl)) ? parseFloat(req.body.pnl) : 0;
+    const closedAt = status === "OPEN" ? null : new Date();
+
+    await db.query(
+      `UPDATE trade_journal SET status = $1, pnl = $2, closed_at = $3 WHERE id = $4`,
+      [status, pnl, closedAt, id]
+    );
+    const discipline = await broadcastDiscipline();
+    res.json({ status: "ok", discipline });
+  } catch (err) {
+    console.error("[/api/discipline/trades PATCH]", err.message);
     res.status(500).json({ error: err.message });
   }
 });
