@@ -3211,7 +3211,7 @@
       </div>
       <div class="gauge-scale-labels">
         <span>0 (Extreme Bear)</span>
-        <span>350 (Gate)</span>
+        <span>400 (Gate)</span>
         <span>1000+ (Extreme Bull)</span>
       </div>
       <div class="gauge-ratio-val val-unknown" id="gauge-ratio-val">--</div>
@@ -3247,8 +3247,9 @@
     <div class="breadth-rule-card">
       <strong>Core Trading Rule:</strong>
       <ul style="margin: 4px 0 0 16px; padding: 0;">
-        <li><strong style="color: #10b981;">Ratio &gt; 350:</strong> 🟢 <strong>TRADE ON (GO)</strong> — Market breadth is healthy. Intraday momentum long positions permitted.</li>
-        <li><strong style="color: #ef4444;">Ratio ≤ 350:</strong> 🔴 <strong>NO TRADES (NO-GO)</strong> — High risk of chop and stop hunts. Do NOT open new intraday positions!</li>
+        <li><strong style="color: #10b981;">Ratio &gt; 400:</strong> 🟢 <strong>TRADE ON (GO)</strong> — Market breadth is healthy. Intraday momentum long positions permitted.</li>
+        <li><strong style="color: #fbbf24;">Ratio &gt; 460:</strong> 🔥 <strong>SUPER BULL</strong> — Plays special high-momentum chime!</li>
+        <li><strong style="color: #ef4444;">Ratio ≤ 400:</strong> 🔴 <strong>NO TRADES (NO-GO)</strong> — Alerts suppressed. Do NOT open new intraday positions!</li>
       </ul>
     </div>
 
@@ -3260,13 +3261,13 @@
       </div>
       <div class="breadth-presets">
         <span style="font-size: 11px; color: var(--text-dim); align-self: center;">Presets:</span>
-        <button class="preset-chip red-preset" data-val="180" type="button">🔴 180</button>
-        <button class="preset-chip red-preset" data-val="280" type="button">🔴 280</button>
+        <button class="preset-chip red-preset" data-val="220" type="button">🔴 220</button>
         <button class="preset-chip red-preset" data-val="320" type="button">🔴 320</button>
-        <button class="preset-chip green-preset" data-val="380" type="button">🟢 380</button>
-        <button class="preset-chip green-preset" data-val="450" type="button">🟢 450</button>
-        <button class="preset-chip green-preset" data-val="550" type="button">🟢 550</button>
-        <button class="preset-chip green-preset" data-val="720" type="button">🟢 720</button>
+        <button class="preset-chip red-preset" data-val="380" type="button">🔴 380</button>
+        <button class="preset-chip green-preset" data-val="420" type="button">🟢 420</button>
+        <button class="preset-chip green-preset" data-val="465" type="button">🔥 465</button>
+        <button class="preset-chip green-preset" data-val="550" type="button">🔥 550</button>
+        <button class="preset-chip green-preset" data-val="720" type="button">🔥 720</button>
       </div>
       <div class="breadth-input-row">
         <input type="number" id="breadth-manual-input" step="0.01" placeholder="Enter Ratio (e.g. 550.00)" class="breadth-input" />
@@ -3367,7 +3368,7 @@
 
         const now = new Date();
         const timeStr = now.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true });
-        const isGo = ratio > 350;
+        const isGo = ratio > 400;
         const icon = isGo ? '🟢' : '🔴';
 
         const payload = JSON.stringify({
@@ -3773,8 +3774,8 @@
       <label style="display:flex;align-items:flex-start;gap:10px;padding:10px 12px;background:var(--surface-2);border:1px solid var(--border);border-radius:10px;cursor:pointer;">
         <input type="checkbox" id="rule-gate-breadth" style="margin-top:3px;accent-color:#10b981;width:16px;height:16px;" />
         <div>
-          <div style="font-size:13px;font-weight:700;color:var(--text);">🛡️ Mute Alerts on Breadth NO-GO (≤350)</div>
-          <div style="font-size:11.5px;color:var(--text-dim);">Silences sound, voice, and Telegram/push alerts when 4.5R ≤ 350 (still logs stocks to table).</div>
+          <div style="font-size:13px;font-weight:700;color:var(--text);">🛡️ Suppress Alerts when 4.5R &lt; 400</div>
+          <div style="font-size:11.5px;color:var(--text-dim);">Suppresses sound, voice, toast, and Telegram/push alerts when 4.5R &lt; 400 (still logs stocks quietly to table).</div>
         </div>
       </label>
 
@@ -3828,7 +3829,7 @@
   </div>
 
   <div class="header-right">
-    <button id="regime-chip" class="chip btn-regime regime-unknown" title="Market Breadth Regime (Threshold: >350). Click to view meter or override.">
+    <button id="regime-chip" class="chip btn-regime regime-unknown" title="Market Breadth Regime (Threshold: >400). Click to view meter or override.">
       <span id="regime-icon">🛡️</span>
       <span id="regime-label">Regime: Checking…</span>
     </button>
@@ -3898,7 +3899,7 @@
             MARKET BREADTH REGIME: CHECKING…
           </div>
           <div class="regime-banner-desc" id="regime-banner-desc">
-            Evaluating Chartink Atlas 4.5R ratio (Threshold: &gt;350 allows intraday trading).
+            Evaluating Chartink Atlas 4.5R ratio (Threshold: &gt;400 allows intraday trading · &gt;460 Super Bull chime).
           </div>
         </div>
       </div>
@@ -5045,7 +5046,7 @@ function openPositionSizer(stock, price, scanName = '') {
     } else if (currentBreadth.status === 'NO_GO') {
       sizerWarn.style.display = 'block';
       const r = currentBreadth.ratio != null ? currentBreadth.ratio.toFixed(1) : '--';
-      sizerWarn.innerHTML = `⚠️ <strong>REGIME CAUTION:</strong> Market Breadth 4.5R is <strong>${r}</strong> (≤ ${currentBreadth.threshold || 350}). High risk of intraday reversals.`;
+      sizerWarn.innerHTML = `⚠️ <strong>REGIME CAUTION:</strong> Market Breadth 4.5R is <strong>${r}</strong> (≤ ${currentBreadth.threshold || 400}). High risk of intraday reversals.`;
     } else {
       sizerWarn.style.display = 'none';
     }
@@ -5845,8 +5846,8 @@ function buildRow(item, isHistory, hlClass) {
   if (currentBreadth.status === 'NO_GO') {
     const breadthTag = document.createElement('span');
     breadthTag.className = 'badge-tag breadth-warn-tag';
-    breadthTag.title = 'Market Breadth is NO-GO (≤350). Intraday trading restricted.';
-    breadthTag.textContent = '⚠️ Breadth ≤350';
+    breadthTag.title = 'Market Breadth is NO-GO (≤400). Alerts suppressed.';
+    breadthTag.textContent = '⚠️ Breadth ≤400';
     tdStock.appendChild(breadthTag);
   }
 
@@ -6469,21 +6470,45 @@ document.getElementById('btn-clear-history').addEventListener('click', async () 
 let currentBreadth = {
   ratio: null,
   status: 'UNKNOWN',
-  threshold: 350,
+  threshold: 400,
   recorded_at: null,
   time_ist: null,
   source: null
 };
 
+function playSpecialBreadthSound() {
+  if (!soundEnabled) return;
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const notes = [523.25, 659.25, 783.99, 1046.50]; // C5 -> E5 -> G5 -> C6 Super-Bull Chime
+    notes.forEach((freq, i) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(freq, ctx.currentTime + i * 0.11);
+      gain.gain.setValueAtTime(0.001, ctx.currentTime + i * 0.11);
+      gain.gain.exponentialRampToValueAtTime(0.22, ctx.currentTime + i * 0.11 + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + i * 0.11 + 0.32);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(ctx.currentTime + i * 0.11);
+      osc.stop(ctx.currentTime + i * 0.11 + 0.35);
+    });
+  } catch (_) {}
+}
+
 function updateBreadthUI(breadth) {
   if (!breadth) return;
   const oldStatus = currentBreadth.status;
+  const oldRatio = currentBreadth.ratio != null ? parseFloat(currentBreadth.ratio) : null;
   currentBreadth = Object.assign(currentBreadth, breadth);
 
   const ratio = breadth.ratio != null ? parseFloat(breadth.ratio) : null;
-  const threshold = parseFloat(breadth.threshold) || 350;
+  const threshold = parseFloat(breadth.threshold) || 400;
   const status = breadth.status || (ratio != null ? (ratio > threshold ? 'GO' : 'NO_GO') : 'UNKNOWN');
   currentBreadth.status = status;
+  currentBreadth.threshold = threshold;
+  const isSuperBull = ratio != null && ratio > 460;
 
   // 1. Header Chip
   const chip = document.getElementById('regime-chip');
@@ -6494,14 +6519,16 @@ function updateBreadthUI(breadth) {
     chip.className = 'chip btn-regime';
     if (status === 'GO') {
       chip.classList.add('regime-go');
-      if (chipIcon) chipIcon.textContent = '🟢';
-      if (chipLabel) chipLabel.textContent = `TRADE ON (${ratio != null ? ratio.toFixed(1) : '--'})`;
-      chip.title = `Market Breadth 4.5R: ${ratio != null ? ratio.toFixed(2) : '--'} > ${threshold}. Intraday Trading Allowed. Click to view meter.`;
+      if (chipIcon) chipIcon.textContent = isSuperBull ? '🔥' : '🟢';
+      if (chipLabel) chipLabel.textContent = isSuperBull
+        ? `SUPER BULL (${ratio.toFixed(1)})`
+        : `TRADE ON (${ratio != null ? ratio.toFixed(1) : '--'})`;
+      chip.title = `Market Breadth 4.5R: ${ratio != null ? ratio.toFixed(2) : '--'} > ${threshold}. ${isSuperBull ? 'SUPER BULL (>460)!' : 'Intraday Trading Allowed.'}`;
     } else if (status === 'NO_GO') {
       chip.classList.add('regime-nogo');
       if (chipIcon) chipIcon.textContent = '🔴';
       if (chipLabel) chipLabel.textContent = `NO TRADES (${ratio != null ? ratio.toFixed(1) : '--'})`;
-      chip.title = `Market Breadth 4.5R: ${ratio != null ? ratio.toFixed(2) : '--'} ≤ ${threshold}. Intraday Trading Blocked! Click to view meter.`;
+      chip.title = `Market Breadth 4.5R: ${ratio != null ? ratio.toFixed(2) : '--'} ≤ ${threshold}. Alerts suppressed & Intraday Trading Blocked!`;
     } else {
       chip.classList.add('regime-unknown');
       if (chipIcon) chipIcon.textContent = '🛡️';
@@ -6520,14 +6547,16 @@ function updateBreadthUI(breadth) {
     banner.className = 'regime-banner';
     if (status === 'GO') {
       banner.classList.add('banner-go');
-      if (bIcon) bIcon.textContent = '🟢';
-      if (bTitle) bTitle.innerHTML = `🟢 INTRADAY TRADING PERMITTED &nbsp;·&nbsp; 4.5R RATIO: ${ratio != null ? ratio.toFixed(2) : '--'}`;
+      if (bIcon) bIcon.textContent = isSuperBull ? '🔥' : '🟢';
+      if (bTitle) bTitle.innerHTML = isSuperBull
+        ? `🔥 SUPER BULL MOMENTUM (&gt;460) &nbsp;·&nbsp; 4.5R RATIO: ${ratio.toFixed(2)}`
+        : `🟢 INTRADAY TRADING PERMITTED &nbsp;·&nbsp; 4.5R RATIO: ${ratio != null ? ratio.toFixed(2) : '--'}`;
       if (bDesc) bDesc.innerHTML = `Market breadth is strong (&gt;${threshold}). Long intraday positions are permitted. Last sync: ${breadth.time_ist || 'Today'} IST.`;
     } else if (status === 'NO_GO') {
       banner.classList.add('banner-nogo');
       if (bIcon) bIcon.textContent = '🔴';
-      if (bTitle) bTitle.innerHTML = `🔴 INTRADAY TRADING BLOCKED &nbsp;·&nbsp; 4.5R RATIO: ${ratio != null ? ratio.toFixed(2) : '--'}`;
-      if (bDesc) bDesc.innerHTML = `⚠️ <strong>CRITICAL:</strong> Market breadth is weak (≤${threshold}). Do NOT open new intraday positions! Preserve your trading capital.`;
+      if (bTitle) bTitle.innerHTML = `🔴 INTRADAY TRADING BLOCKED &amp; ALERTS SUPPRESSED &nbsp;·&nbsp; 4.5R RATIO: ${ratio != null ? ratio.toFixed(2) : '--'}`;
+      if (bDesc) bDesc.innerHTML = `⚠️ <strong>CRITICAL:</strong> Market breadth is weak (≤${threshold}). Alerts suppressed — do NOT open new intraday positions!`;
     } else {
       banner.classList.add('banner-unknown');
       if (bIcon) bIcon.textContent = '🛡️';
@@ -6541,7 +6570,7 @@ function updateBreadthUI(breadth) {
   if (sizerWarn) {
     if (status === 'NO_GO') {
       sizerWarn.style.display = 'block';
-      sizerWarn.innerHTML = `⚠️ <strong>REGIME CAUTION:</strong> Market Breadth 4.5R ratio is <strong>${ratio != null ? ratio.toFixed(1) : '--'}</strong> (≤ ${threshold}). High risk of intraday reversals. Avoid opening new long positions or cut risk by 50%.`;
+      sizerWarn.innerHTML = `⚠️ <strong>REGIME CAUTION:</strong> Market Breadth 4.5R ratio is <strong>${ratio != null ? ratio.toFixed(1) : '--'}</strong> (≤ ${threshold}). High risk of intraday reversals. Avoid opening new long positions.`;
     } else {
       sizerWarn.style.display = 'none';
     }
@@ -6550,16 +6579,20 @@ function updateBreadthUI(breadth) {
   // 4. Update Speedometer / Gauge Modal
   updateBreadthModalGauge(breadth);
 
-  // 5. Audio / Voice announcement on Regime flip
-  if (oldStatus !== 'UNKNOWN' && oldStatus !== status) {
+  // 5. Special Super-Bull Sound when 4.5R crosses above 460!
+  if (ratio != null && ratio > 460 && (oldRatio == null || oldRatio <= 460)) {
+    playSpecialBreadthSound();
+    announceStock(`Super bull breadth! 4.5R surged above 460 to ${ratio.toFixed(0)}.`, true);
+    showToast(`🔥 SUPER BULL BREADTH: 4.5R = ${ratio.toFixed(2)} (> 460)!`, 'new', '4.5R > 460 Alert');
+  } else if (oldStatus !== 'UNKNOWN' && oldStatus !== status) {
     if (status === 'GO') {
       announceStock('Market breadth regime is now GO. Intraday trading permitted.', true);
       playAlert('new');
       showToast(`Regime: TRADE ON (4.5R: ${ratio != null ? ratio.toFixed(1) : ''} > ${threshold}). Intraday trading allowed.`, 'new', 'Regime Update');
     } else if (status === 'NO_GO') {
-      announceStock('Market breadth regime is now NO GO. Intraday trading blocked.', true);
+      announceStock('Market breadth regime is now NO GO. Alerts suppressed.', true);
       playAlert('update');
-      showToast(`Regime: NO TRADES (4.5R: ${ratio != null ? ratio.toFixed(1) : ''} ≤ ${threshold}). Do NOT open intraday positions!`, 'warn', 'Regime Caution');
+      showToast(`Regime: NO TRADES (4.5R: ${ratio != null ? ratio.toFixed(1) : ''} ≤ ${threshold}). Alerts suppressed!`, 'warn', 'Regime Caution');
     }
     renderLive();
   }
@@ -6568,7 +6601,7 @@ function updateBreadthUI(breadth) {
 function updateBreadthModalGauge(breadth) {
   if (!breadth) return;
   const ratio = breadth.ratio != null ? parseFloat(breadth.ratio) : null;
-  const threshold = parseFloat(breadth.threshold) || 350;
+  const threshold = parseFloat(breadth.threshold) || 400;
   const status = breadth.status || (ratio != null ? (ratio > threshold ? 'GO' : 'NO_GO') : 'UNKNOWN');
 
   // Semi-circle gauge rotation: 0 -> -90deg, 350 -> -27deg, 1000+ -> +90deg
@@ -6635,7 +6668,7 @@ function closeBreadthModal() {
   if (m) m.classList.add('hidden');
 }
 
-function renderBreadthTrendChart(historyRows, threshold = 350) {
+function renderBreadthTrendChart(historyRows, threshold = 400) {
   const wrap = document.getElementById('breadth-chart-wrap');
   const sumEl = document.getElementById('breadth-trend-summary');
   if (!wrap) return;
@@ -6733,7 +6766,7 @@ async function loadBreadthHistory() {
     if (!res.ok) return;
     const json = await res.json();
     if (json.current) updateBreadthUI(json.current);
-    renderBreadthTrendChart(json.history, json.current?.threshold || 350);
+    renderBreadthTrendChart(json.history, json.current?.threshold || 400);
 
     const tbody = document.getElementById('breadth-history-tbody');
     if (!tbody) return;
@@ -6983,7 +7016,7 @@ fetch('/api/breadth')
 })();
 
 // Smart Alert Rules Helpers & Modal Wiring
-let clientAlertRules = { gateByBreadth: false, highConvictionOnly: false, minRelVol: 2.0, mutedScans: [] };
+let clientAlertRules = { gateByBreadth: true, highConvictionOnly: false, minRelVol: 2.0, mutedScans: [] };
 try {
   const savedRules = localStorage.getItem('stocks_alert_rules');
   if (savedRules) clientAlertRules = { ...clientAlertRules, ...JSON.parse(savedRules) };
@@ -7011,7 +7044,7 @@ function applyAlertRulesUI(rules) {
 
 function shouldAlertClient(it) {
   if (!it) return false;
-  if (clientAlertRules.gateByBreadth && currentBreadth.status === 'NO_GO') return false;
+  if (clientAlertRules.gateByBreadth && ((currentBreadth.ratio != null && currentBreadth.ratio < (currentBreadth.threshold || 400)) || currentBreadth.status === 'NO_GO')) return false;
   const scanName = String(it.scan_name || '').trim().toLowerCase();
   if (scanName && Array.isArray(clientAlertRules.mutedScans)) {
     if (clientAlertRules.mutedScans.some((m) => String(m).trim().toLowerCase() === scanName)) return false;

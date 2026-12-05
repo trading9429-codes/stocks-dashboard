@@ -83,7 +83,7 @@ const pushSubscriptions = new Map(); // endpoint -> subscription
 let breadthState = {
   ratio: null,
   status: "UNKNOWN", // "GO" | "NO_GO" | "UNKNOWN"
-  threshold: 350,
+  threshold: 400,
   recorded_at: null,
   time_ist: null,
   source: null,
@@ -115,7 +115,7 @@ let disciplineRules = {
 
 // --- Alert Gating Rules (persisted in app_settings) ---
 let alertRules = {
-  gateByBreadth: false,      // mute Telegram/Push/Sound when breadth == NO_GO
+  gateByBreadth: true,       // suppress Telegram/Push/Sound alerts when 4.5R < 400
   highConvictionOnly: false, // only alert when rel_vol >= minRelVol or multi-scan >= 2
   minRelVol: 2.0,
   mutedScans: [],
@@ -239,7 +239,7 @@ async function initDB() {
       id SERIAL PRIMARY KEY,
       ratio REAL NOT NULL,
       status TEXT NOT NULL,
-      threshold REAL DEFAULT 350,
+      threshold REAL DEFAULT 400,
       source TEXT DEFAULT 'chartink-dashboard-508179',
       recorded_at TIMESTAMPTZ DEFAULT NOW(),
       created_at TIMESTAMPTZ DEFAULT NOW()
@@ -261,8 +261,8 @@ async function initDB() {
     `);
     if (rows.length) {
       breadthState.ratio = parseFloat(rows[0].ratio);
-      breadthState.status = rows[0].status;
-      breadthState.threshold = parseFloat(rows[0].threshold || 350);
+      breadthState.threshold = 400; // Enforce updated 400 gatekeeper limit
+      breadthState.status = breadthState.ratio > breadthState.threshold ? "GO" : "NO_GO";
       breadthState.source = rows[0].source;
       breadthState.time_ist = rows[0].time_ist;
       breadthState.recorded_at = rows[0].recorded_at;
@@ -849,7 +849,8 @@ function sendTelegramRaw(text) {
 
 function shouldNotifyItem(it) {
   if (!it) return false;
-  if (alertRules.gateByBreadth && breadthState.status === "NO_GO") {
+  // Suppress alerts when 4.5R < 400 (or NO-GO) if Breadth Gate is active
+  if (alertRules.gateByBreadth && ((breadthState.ratio != null && breadthState.ratio < (breadthState.threshold || 400)) || breadthState.status === "NO_GO")) {
     return false;
   }
   const scanName = String(it.scan_name || "").trim().toLowerCase();
@@ -930,8 +931,9 @@ async function updateBreadth(ratioVal, source = "manual", thresholdVal = null, c
 
   const threshold = thresholdVal != null && !isNaN(parseFloat(thresholdVal))
     ? parseFloat(thresholdVal)
-    : (breadthState.threshold || 350);
+    : (breadthState.threshold || 400);
 
+  const oldRatio = breadthState.ratio;
   const oldStatus = breadthState.status;
   const status = ratio > threshold ? "GO" : "NO_GO";
   const now = new Date();
@@ -967,8 +969,8 @@ async function updateBreadth(ratioVal, source = "manual", thresholdVal = null, c
       ? "🟢 <b>MARKET BREADTH REGIME: TRADE ON (GO)</b>"
       : "🔴 <b>MARKET BREADTH REGIME: NO TRADING (NO-GO)</b>";
     const advice = isGo
-      ? "✅ Intraday market breadth ratio is strong (&gt;350). Intraday long trades permitted."
-      : "⛔ Intraday market breadth ratio is weak (≤350). Do NOT open new intraday positions!";
+      ? `✅ Intraday market breadth ratio is strong (&gt;${threshold}). Intraday long trades permitted.`
+      : `⛔ Intraday market breadth ratio is weak (≤${threshold}). Do NOT open new intraday positions!`;
 
     const msg = `${banner}\n\n` +
       `📊 <b>Ratio (4.5R):</b> <code>${breadthState.ratio.toFixed(2)}</code>\n` +
@@ -983,8 +985,8 @@ async function updateBreadth(ratioVal, source = "manual", thresholdVal = null, c
 
     if (webpush && pushSubscriptions.size) {
       const pushMsg = JSON.stringify({
-        title: isGo ? "🟢 Breadth GO: Trading Allowed" : "🔴 Breadth NO-GO: Trading Blocked",
-        body: `Ratio 4.5R is ${breadthState.ratio.toFixed(1)} (${isGo ? 'Permitted' : 'Do not open positions'}).`,
+        title: isGo ? "🟢 Breadth GO: Trading Allowed" : "🔴 Breadth NO-GO: Alerts Suppressed",
+        body: `Ratio 4.5R is ${breadthState.ratio.toFixed(1)} (${isGo ? 'Permitted' : 'Below 400 — Alerts suppressed'}).`,
         stock: "BREADTH",
         price: breadthState.ratio,
       });
@@ -992,6 +994,15 @@ async function updateBreadth(ratioVal, source = "manual", thresholdVal = null, c
         webpush.sendNotification(sub, pushMsg).catch(() => {});
       }
     }
+  }
+
+  // Special Super-Bull Telegram alert when 4.5R crosses above 460
+  if (ratio > 460 && (oldRatio == null || oldRatio <= 460)) {
+    const superMsg = `🚀 <b>SUPER BULL BREADTH: 4.5R &gt; 460!</b>\n\n` +
+      `🔥 <b>Ratio (4.5R):</b> <code>${breadthState.ratio.toFixed(2)}</code>\n` +
+      `⏱ <b>Time:</b> ${timeIst} IST\n` +
+      `✅ Strong broad-market momentum! High-conviction setups active.`;
+    sendTelegramRaw(superMsg).catch(() => {});
   }
 
   return breadthState;
