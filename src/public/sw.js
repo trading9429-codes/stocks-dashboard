@@ -2,7 +2,7 @@
 // Service Worker — Mobile PWA & Push Notifications Engine
 // ============================================================
 
-const CACHE_NAME = "stock-dashboard-v8.1";
+const CACHE_NAME = "stock-dashboard-v8.2";
 const STATIC_ASSETS = [
   "/manifest.json",
   "/res/icon.svg",

@@ -3986,6 +3986,7 @@
         <div class="actions">
           <button class="btn btn-stretch-btn" id="btn-stretch-live" title="Toggle Full Width Stretch Mode (W)">↔ Stretch Table</button>
           <button class="btn" id="btn-copy-tv" title="Copy active live stock symbols for TradingView watchlist">📋 Copy TV</button>
+          <button class="btn" id="btn-copy-fyers" title="Copy active live stock symbols for Fyers watchlist (NSE:SYMBOL-EQ)">➕ Fyers WL</button>
           <button class="btn" id="btn-dl-live" title="Download live table as CSV">⬇ CSV</button>
           <button class="btn danger" id="btn-clear-live">🗑 Clear Live</button>
         </div>
@@ -6018,6 +6019,26 @@ function buildRow(item, isHistory, hlClass) {
     });
   });
 
+  // Add / Open in Fyers Watchlist & Chart (View-only, never blocked by trade lock)
+  const btnFyersView = document.createElement('button');
+  btnFyersView.type = 'button';
+  btnFyersView.className = 'btn-mini';
+  btnFyersView.title = `Copy NSE:${item.stock}-EQ & Open in Fyers Watchlist/Chart`;
+  btnFyersView.textContent = '+F';
+  btnFyersView.style.cssText = 'color:#93c5fd;font-weight:700;font-size:11px;';
+  btnFyersView.addEventListener('click', (e) => {
+    e.stopPropagation();
+    hapticTap();
+    const fyersSym = `NSE:${item.stock}-EQ`;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(fyersSym).catch(() => {});
+    } else if (window.Android && window.Android.copyToClipboard) {
+      window.Android.copyToClipboard('Fyers Symbol', fyersSym);
+    }
+    window.open(`https://trade.fyers.in/?symbol=${encodeURIComponent(fyersSym)}`, '_blank', 'noopener,noreferrer');
+    showToast(`Copied ${fyersSym} & opened Fyers`, 'new', 'Fyers Watchlist');
+  });
+
   // TradingView External Tab
   const btnTv = document.createElement('a');
   btnTv.className = 'btn-mini';
@@ -6030,6 +6051,7 @@ function buildRow(item, isHistory, hlClass) {
 
   btnWrap.appendChild(btnFyers);
   btnWrap.appendChild(btnDhan);
+  btnWrap.appendChild(btnFyersView);
   btnWrap.appendChild(btnBasket);
   btnWrap.appendChild(btnSizer);
   btnWrap.appendChild(btnTvModal);
@@ -6353,10 +6375,12 @@ function downloadCSV(isHistory = false) {
   showToast(`Exported ${data.length} rows (includes % Change, ADR %, Sector & Rel Vol)`, 'info');
 }
 
-function copyToTV() {
+function getFilteredExportTargets() {
   const data = liveData;
-  if (!data.length) { showToast('No live stocks to copy', 'info'); return; }
-
+  if (!data.length) {
+    showToast('No live stocks to copy', 'info');
+    return null;
+  }
   let targets = data;
   if (activeQuickFilter === 'starred') {
     targets = data.filter((x) => starredStocks.has(x.stock));
@@ -6364,19 +6388,44 @@ function copyToTV() {
     targets = data.filter((x) => (getEffectiveRelVol(x.rel_vol) ?? 0) >= 2.0);
   } else if (activeQuickFilter === 'rv1.5') {
     targets = data.filter((x) => (getEffectiveRelVol(x.rel_vol) ?? 0) >= 1.5);
+  } else if (activeQuickFilter === 'gainers') {
+    targets = data.filter((x) => Number(x.pct_change) >= 2.0);
+  } else if (activeQuickFilter === 'confluence') {
+    targets = data.filter((x) => (Array.isArray(x.scans) && x.scans.length > 1) || (Number(x.count) > 1));
   } else if (activeSectorFilter) {
     targets = data.filter((x) => x.sector === activeSectorFilter);
   }
 
   if (!targets.length) {
     showToast('No stocks matching current filter to copy', 'info');
-    return;
+    return null;
   }
+  return targets;
+}
 
+function copyListWithFeedback(text, successMsg, title) {
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text)
+      .then(() => showToast(successMsg, 'new', title))
+      .catch(() => showToast('Copy failed — try manually', 'error'));
+  } else if (window.Android && window.Android.copyToClipboard) {
+    window.Android.copyToClipboard(title, text);
+    showToast(successMsg, 'new', title);
+  }
+}
+
+function copyToTV() {
+  const targets = getFilteredExportTargets();
+  if (!targets) return;
   const list = [...new Set(targets.map((x) => `NSE:${x.stock}`))].join(',');
-  navigator.clipboard.writeText(list)
-    .then(() => showToast(`${targets.length} symbols copied in TradingView format!`, 'new', 'TradingView Watchlist'))
-    .catch(() => showToast('Copy failed — try manually', 'error'));
+  copyListWithFeedback(list, `${targets.length} symbols copied in TradingView format!`, 'TradingView Watchlist');
+}
+
+function copyToFyers() {
+  const targets = getFilteredExportTargets();
+  if (!targets) return;
+  const list = [...new Set(targets.map((x) => `NSE:${x.stock}-EQ`))].join(',');
+  copyListWithFeedback(list, `${targets.length} symbols copied for Fyers Watchlist (NSE:SYMBOL-EQ)!`, 'Fyers Watchlist');
 }
 
 /* ═══════════════════════════════════════════════════════════════
@@ -6441,6 +6490,7 @@ wireSearch('history-search', 'history-clear-search', 'history');
    ACTION BUTTONS
 ═══════════════════════════════════════════════════════════════ */
 document.getElementById('btn-copy-tv').addEventListener('click', copyToTV);
+document.getElementById('btn-copy-fyers')?.addEventListener('click', copyToFyers);
 document.getElementById('btn-dl-live').addEventListener('click', () => downloadCSV(false));
 document.getElementById('btn-dl-history').addEventListener('click', () => downloadCSV(true));
 
